@@ -5,6 +5,7 @@ use clap::{Parser, Subcommand};
 
 use crate::{core::application, registry::database::RepositoryRegistry, review::engine};
 
+/// Top-level command-line arguments parsed by Clap.
 #[derive(Debug, Parser)]
 #[command(
     name = "lra",
@@ -39,6 +40,7 @@ enum Commands {
     Report,
 }
 
+/// Runs one CLI command, using the current directory for repository-scoped actions.
 pub async fn run(cli: Cli) -> Result<()> {
     let registry_path = application::default_registry_path()?;
     match cli.command {

@@ -1,3 +1,5 @@
+//! Errors that the application layer can report to the CLI without losing their meaning.
+
 use std::path::PathBuf;
 
 use thiserror::Error;

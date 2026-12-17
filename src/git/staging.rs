@@ -1,3 +1,5 @@
+//! Classify Git status without invoking the Git executable or running repository hooks.
+
 use git2::{Repository, Status, StatusOptions};
 
 use crate::core::errors::AppError;
@@ -19,6 +21,7 @@ pub struct StatusChanges {
     pub untracked: Vec<String>,
 }
 
+/// Reports whether the index contains a staged change; untracked files do not qualify.
 pub fn has_staged_changes(repository: &Repository) -> Result<bool, AppError> {
     let mut options = StatusOptions::new();
     options
@@ -32,6 +35,7 @@ pub fn has_staged_changes(repository: &Repository) -> Result<bool, AppError> {
         .any(|entry| entry.status().intersects(INDEX_CHANGES)))
 }
 
+/// Collects independent status categories; a path may appear as both staged and unstaged.
 pub fn collect_status(repository: &Repository) -> Result<StatusChanges, AppError> {
     let mut options = StatusOptions::new();
     options
