@@ -1,0 +1,27 @@
+[package]
+name = "commit-lens"
+version = "0.1.0"
+edition = "2024"
+description = "A local-first repository management CLI for code review"
+license = "MIT"
+repository = "https://github.com/MridulSheikh/CommitLens"
+default-run = "lra"
+
+[lib]
+name = "commit_lens"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lra"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+git2 = "0.20"
+rusqlite = { version = "0.37", features = ["bundled"] }
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
