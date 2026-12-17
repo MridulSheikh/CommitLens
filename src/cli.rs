@@ -3,7 +3,7 @@ use std::env;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 
-use crate::{core::application, registry::database::RepositoryRegistry};
+use crate::{core::application, registry::database::RepositoryRegistry, review::engine};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -33,9 +33,13 @@ enum Commands {
         /// New value for the key.
         value: Option<String>,
     },
+    /// Review staged changes with the configured AI agent.
+    Review,
+    /// Display the latest saved review for the current repository.
+    Report,
 }
 
-pub fn run(cli: Cli) -> Result<()> {
+pub async fn run(cli: Cli) -> Result<()> {
     let registry_path = application::default_registry_path()?;
     match cli.command {
         Commands::Init => {
@@ -89,6 +93,58 @@ pub fn run(cli: Cli) -> Result<()> {
                     println!("Set {key} = {value}");
                 }
                 (None, Some(_)) => anyhow::bail!("A configuration value requires a key."),
+            }
+        }
+        Commands::Review => {
+            let current_dir = env::current_dir()?;
+            let prepared = engine::prepare_review(&current_dir, &registry_path)?;
+            println!(
+                "Sending staged diff and requested changed-file context to {} using model '{}'.",
+                prepared.endpoint, prepared.model
+            );
+            let result = prepared.execute().await?;
+            println!(
+                "Review complete: {} finding(s) saved for '{}'.",
+                result.findings.len(),
+                result.repository.name
+            );
+            for finding in &result.findings {
+                println!(
+                    "[{}] {}:{} {}",
+                    finding.severity, finding.file_path, finding.line_number, finding.title
+                );
+            }
+            println!("Run `lra report` to view evidence and suggestions.");
+        }
+        Commands::Report => {
+            let current_dir = env::current_dir()?;
+            match engine::latest_report(&current_dir, &registry_path)? {
+                Some(report) => {
+                    println!(
+                        "Latest review #{} ({}) for '{}' at {}",
+                        report.review.id,
+                        report.review.review_status,
+                        report.repository.name,
+                        report.review.created_at
+                    );
+                    if report.findings.is_empty() {
+                        println!("No findings.");
+                    }
+                    for finding in report.findings {
+                        println!(
+                            "\n[{}] {}:{} {} ({})\n{}\nEvidence: {}\nSuggestion: {}",
+                            finding.severity,
+                            finding.file_path,
+                            finding.line_number,
+                            finding.title,
+                            finding.category,
+                            finding.description,
+                            finding.evidence,
+                            finding.suggestion
+                        );
+                    }
+                }
+                None => println!("No review report found for this repository."),
             }
         }
     }

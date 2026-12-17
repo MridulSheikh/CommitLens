@@ -3,9 +3,10 @@ use std::process::ExitCode;
 use clap::Parser;
 use commit_lens::cli;
 
-fn main() -> ExitCode {
+#[tokio::main]
+async fn main() -> ExitCode {
     let cli = cli::Cli::parse();
-    match cli::run(cli) {
+    match cli::run(cli).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Error: {error}");

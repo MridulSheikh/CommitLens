@@ -1,13 +1,14 @@
 # CommitLens
 
-**CommitLens (`lra`) is a local-first Git repository management foundation for code review.** Phase 1 registers existing working trees, reports Git status, and stores repository metadata locally. AI review generation is not implemented yet.
+**CommitLens (`lra`) is a local-first Git review agent.** It registers working trees, reviews staged changes with a LangChain tool-calling agent and an OpenAI-compatible model endpoint, and stores evidence-backed findings locally. Source files are never changed automatically.
 
 ## Current Capabilities
 
 - Register a repository only after Git discovery and staged-change validation pass.
 - List registered repositories and report staged, unstaged, and untracked paths.
-- Store repository metadata and settings in a local SQLite database.
-- Leave repository files unchanged; Phase 1 does not upload source code or execute Git hooks and shell commands.
+- Review staged diffs and retrieve bounded context only from changed, non-sensitive staged text files.
+- Validate model findings against exact staged-source evidence and save reviews/findings in local SQLite.
+- Leave repository files unchanged; the agent has no shell or file-write tools.
 
 ## Install
 
@@ -48,6 +49,22 @@ lra status
 
 `lra status`, `lra config`, and `lra remove` operate on the registered repository containing the current directory. `lra repos` can be run from any directory.
 
+## Configure and Review
+
+New repositories default to an OpenAI-compatible endpoint. Set the API credential in the environment, not in repository config:
+
+```sh
+export OPENAI_API_KEY="your-key"
+lra config ai.provider openai-compatible
+lra config ai.base_url https://api.openai.com/v1
+lra config ai.model gpt-4o-mini
+lra config ai.api_key_env OPENAI_API_KEY
+lra review
+lra report
+```
+
+Any endpoint compatible with OpenAI Chat Completions and tool calling can be configured, including compatible hosted gateways and local services such as Ollama. `lra review` displays the endpoint/model before sending staged diffs to that provider. Credentials are read from the configured environment variable and never stored in SQLite.
+
 ## Commands
 
 | Command | Behavior |
@@ -58,10 +75,12 @@ lra status
 | `lra config` | List settings for the current registered repository. |
 | `lra config <key>` | Read one repository setting. |
 | `lra config <key> <value>` | Set one repository setting. |
+| `lra review` | Review staged changes with the configured agent and save validated findings. |
+| `lra report` | Display the latest saved review for the current repository. |
 | `lra remove` | Deactivate the current repository registration without deleting files. |
 
 ## Data and Scope
 
-The SQLite database is stored in the operating system's local application-data directory. It contains repository metadata and local settings, not repository source files. Git ignore rules are honored for untracked paths reported by `lra status`. The project is distributed under the [MIT License](LICENSE).
+The SQLite database is stored in the operating system's local application-data directory. It contains repository metadata, review records, and findings, not repository source files. For an AI review, only the staged diff and bounded requested context from changed text files are sent to the configured endpoint; sensitive paths, detected secret-like files, binary files, and oversized files are excluded. Git ignore rules are honored for untracked paths reported by `lra status`. The project is distributed under the [MIT License](LICENSE).
 
-AI reviews, diff analysis, findings, reports, suggestion approval, and watch mode are not available in Phase 1. See the [user manual](docs/user-manual.md) for installation and command details and the [architecture note](docs/architecture.md) for implementation boundaries and the data model.
+Suggestion acceptance/rejection, automatic patching, full-repository analysis, watch mode, and providers that do not expose an OpenAI-compatible tool-calling API are not implemented. See the [user manual](docs/user-manual.md) for setup and usage and the [architecture note](docs/architecture.md) for safety boundaries and persistence details.
