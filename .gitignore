@@ -1,0 +1,22 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Local secrets and environment-specific configuration
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases and journal files
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Private keys and local certificates
+*.key
+*.pem
+
+# Operating-system files
+.DS_Store
+Thumbs.db
