@@ -1,5 +1,5 @@
 # Rust build artifacts
-/target/
+/target
 **/*.rs.bk
 
 # Local secrets and environment-specific configuration
